@@ -65,7 +65,7 @@ fun t(en: String, bn: String) = if (L.bn) bn else en
 
 val H = FontFamily.Serif
 
-// ---- Sample data (replace with Firestore later) ----
+// ---- Sample data (synced with Realtime Database via liveProducts) ----
 val CL = mapOf("Black" to (0xFF1B1B1B to "কালো"), "White" to (0xFFEDEAE2 to "সাদা"), "Navy" to (0xFF1F2A44 to "নেভি"),
     "Olive" to (0xFF4B5130 to "অলিভ"), "Beige" to (0xFFC9B79C to "বেইজ"), "Maroon" to (0xFF5A1A24 to "মেরুন"))
 val CATS = listOf("T-Shirt" to "টি-শার্ট", "Shirt" to "শার্ট", "Hoodie" to "হুডি", "Pant" to "প্যান্ট", "Jacket" to "জ্যাকেট")
@@ -73,7 +73,18 @@ val CAT_ICON = mapOf("T-Shirt" to "👕", "Shirt" to "👔", "Hoodie" to "🎽",
 val SIZES = listOf("S", "M", "L", "XL", "XXL")
 
 // tag letters: n = new, b = best seller, t = trending, f = flash sale. old = price before discount (0 = none)
-data class P(val id: Int, val n: String, val bn: String, val c: String, val p: Int, val old: Int, val tag: String, val cols: List<String>, val rate: Double)
+data class P(
+    val id: Int = 0,
+    val n: String = "",
+    val bn: String = "",
+    val c: String = "",
+    val p: Int = 0,
+    val old: Int = 0,
+    val tag: String = "",
+    val cols: List<String> = emptyList(),
+    val rate: Double = 0.0
+)
+
 val PRODUCTS = listOf(
     P(1, "Signature Tee", "সিগনেচার টি-শার্ট", "T-Shirt", 890, 1190, "nb", listOf("Black", "White", "Navy"), 4.7),
     P(2, "Gold Crest Tee", "গোল্ড ক্রেস্ট টি-শার্ট", "T-Shirt", 990, 1290, "nt", listOf("Black", "Beige"), 4.5),
@@ -88,7 +99,10 @@ val PRODUCTS = listOf(
     P(11, "Oxford Shirt", "অক্সফোর্ড শার্ট", "Shirt", 1390, 1890, "f", listOf("White", "Navy"), 4.5),
     P(12, "Graphic Tee", "গ্রাফিক টি-শার্ট", "T-Shirt", 790, 1090, "f", listOf("White", "Black"), 4.2)
 )
-fun pr(id: Int) = PRODUCTS.first { it.id == id }
+
+val liveProducts = mutableStateListOf<P>().apply { addAll(PRODUCTS) }
+
+fun pr(id: Int) = liveProducts.firstOrNull { it.id == id } ?: PRODUCTS.first { it.id == id }
 fun pn(p: P) = if (L.bn) p.bn else p.n
 fun cn(c: String) = if (L.bn) CATS.first { it.first == c }.second else c
 fun tk(v: Int) = "৳$v"
@@ -108,11 +122,14 @@ fun descOf(p: P) = when (p.c) {
     else -> t("Layer-ready jacket with a sharp, premium finish.", "লেয়ারিংয়ের উপযোগী জ্যাকেট, প্রিমিয়াম ফিনিশ।")
 }
 
-fun listFor(key: String): List<P> = when (key) {
-    "all" -> PRODUCTS; "new" -> PRODUCTS.filter { 'n' in it.tag }; "best" -> PRODUCTS.filter { 'b' in it.tag }
-    "trending" -> PRODUCTS.filter { 't' in it.tag }; "flash" -> PRODUCTS.filter { 'f' in it.tag }
-    "offers" -> PRODUCTS.filter { it.old > 0 }; "rec" -> PRODUCTS.filter { it.rate >= 4.5 }
-    else -> PRODUCTS.filter { it.c == key }
+fun listFor(key: String): List<P> {
+    val src = if (liveProducts.isNotEmpty()) liveProducts else PRODUCTS
+    return when (key) {
+        "all" -> src; "new" -> src.filter { 'n' in it.tag }; "best" -> src.filter { 'b' in it.tag }
+        "trending" -> src.filter { 't' in it.tag }; "flash" -> src.filter { 'f' in it.tag }
+        "offers" -> src.filter { it.old > 0 }; "rec" -> src.filter { it.rate >= 4.5 }
+        else -> src.filter { it.c == key }
+    }
 }
 fun titleFor(key: String) = when (key) {
     "all" -> t("All Products", "সব পণ্য"); "new" -> t("New Arrivals", "নতুন কালেকশন"); "best" -> t("Best Sellers", "বেস্ট সেলার")
@@ -158,4 +175,3 @@ fun titleFor(key: String) = when (key) {
         if (fs > 40) Text(cn(p.c), color = ink.copy(.8f), fontSize = 11.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp))
     }
 }
-
