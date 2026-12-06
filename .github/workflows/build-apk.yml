@@ -1,7 +1,5 @@
 name: Build APK
 
-# Builds two debug APKs: the Customer app (:app) and the Admin app (:admin).
-# Debug APKs are signed with the automatic debug key. They are for testing, not for the Play Store.
 on:
   push:
     branches: [main, master]
@@ -29,9 +27,9 @@ jobs:
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug :admin:assembleDebug --no-daemon --stacktrace
+            ./gradlew :app:assembleDebug :admin:assembleDebug --no-daemon
           else
-            gradle :app:assembleDebug :admin:assembleDebug --no-daemon --stacktrace
+            gradle :app:assembleDebug :admin:assembleDebug --no-daemon
           fi
       - name: Upload Customer APK
         uses: actions/upload-artifact@v4
@@ -45,3 +43,4 @@ jobs:
           name: N-Clothes-Admin-debug-apk
           path: admin/build/outputs/apk/debug/admin-debug.apk
           if-no-files-found: error
+          
