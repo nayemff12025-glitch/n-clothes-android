@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "639617509483",
+    "project_id": "n-clothes",
+    "storage_bucket": "n-clothes.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:639617509483:android:96bce2914a1b9735aae92e",
+        "android_client_info": {
+          "package_name": "com.nclothes.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDwOikm50Q5n9XTCcyDY9utvvDfOxjlebM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
