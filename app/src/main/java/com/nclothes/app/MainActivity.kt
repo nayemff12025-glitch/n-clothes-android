@@ -20,14 +20,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ValueEventListener
+
+// asia-southeast1 রিজিয়নের Realtime Database URL এখানে বসাবে
+// উদাহরণ: "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app"
+private const val APP_DB_URL = "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 class MainActivity : ComponentActivity() {
     private val store by lazy { Store(applicationContext) }
+    private var productsListener: ValueEventListener? = null
+    private val productsRef by lazy {
+        FirebaseDatabase.getInstance(APP_DB_URL).getReference("products")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Phone's own dark/light setting (used when the theme is "System"). The activity restarts when it changes.
         Thm.sys = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         val s = store   // create the store first so the saved theme is loaded before anything is drawn
+        startProductsSync()
         setContent {
             NTheme {
                 var splash by rememberSaveable { mutableStateOf(true) }
@@ -38,6 +52,38 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun startProductsSync() {
+        if (productsListener != null) return
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val synced = mutableListOf<P>()
+                for (child in snapshot.children) {
+                    val item = child.getValue(P::class.java)
+                    if (item != null) {
+                        val validId = if (item.id != 0) item.id else child.key?.toIntOrNull() ?: 0
+                        synced.add(item.copy(id = validId))
+                    }
+                }
+                if (synced.isNotEmpty()) {
+                    liveProducts.clear()
+                    liveProducts.addAll(synced.sortedBy { it.id })
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                // অনুমতি বা নেটওয়ার্ক সমস্যা হলে আগের লোকাল/সিন্ক করা ডেটাই বহাল থাকবে
+            }
+        }
+        productsListener = listener
+        productsRef.addValueEventListener(listener)
+    }
+
+    override fun onDestroy() {
+        productsListener?.let { productsRef.removeEventListener(it) }
+        productsListener = null
+        super.onDestroy()
     }
 }
 
