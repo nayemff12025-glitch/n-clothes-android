@@ -1,0 +1,38 @@
+name: Build APK
+
+# Builds two debug APKs: the Customer app (:app) and the Admin app (:admin).
+# Debug APKs are signed with the automatic debug key. They are for testing, not for the Play Store.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.7 }
+      - name: Build both APKs
+        run: gradle :app:assembleDebug :admin:assembleDebug --no-daemon --stacktrace
+      - name: Upload Customer APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: N-Clothes-Customer-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: N-Clothes-Admin-debug-apk
+          path: admin/build/outputs/apk/debug/admin-debug.apk
+          if-no-files-found: error
