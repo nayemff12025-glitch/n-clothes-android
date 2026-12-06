@@ -1,7 +1,12 @@
 package com.nclothes.admin
 
 import androidx.compose.runtime.*
+import com.google.firebase.database.FirebaseDatabase
 import com.nclothes.core.*
+
+// asia-southeast1 রিজিয়নের Realtime Database URL এখানে বসাবে
+// উদাহরণ: "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app"
+private const val ADMIN_DB_URL = "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 data class AP(val id: Int, val en: String, val bn: String, val cat: String, val price: Int, val old: Int, val desc: String,
               val colors: List<String>, val sizes: List<String>, val stock: Map<String, Int>, val images: List<String>, val active: Boolean = true) {
@@ -14,7 +19,6 @@ data class Cust(val id: Int, val name: String, val phone: String, val email: Str
 data class Promo(val id: Int, val en: String, val bn: String, val sub: String, val active: Boolean = true)
 data class Outbox(val en: String, val bn: String, val body: String, val audience: String, val ts: Long)
 
-// All data here is in memory sample data. Replace with Firestore in the backend step.
 class AdminStore {
     var loggedIn by mutableStateOf(false)
     var themeSaver: (Int) -> Unit = {}
@@ -30,6 +34,10 @@ class AdminStore {
     var shopName by mutableStateOf("N Clothes"); var shopPhone by mutableStateOf(Cfg.SUPPORT_PHONE); var shopWa by mutableStateOf(Cfg.SUPPORT_WHATSAPP)
     var bkash by mutableStateOf(Cfg.BKASH_NUMBER); var nagad by mutableStateOf(Cfg.NAGAD_NUMBER)
     var feeIn by mutableStateOf(Cfg.FEE_DHAKA.toString()); var feeOut by mutableStateOf(Cfg.FEE_OUTSIDE.toString()); var codOn by mutableStateOf(true)
+
+    private val db by lazy { FirebaseDatabase.getInstance(ADMIN_DB_URL) }
+    private val productsRef by lazy { db.getReference("products") }
+    private val ordersRef by lazy { db.getReference("orders") }
 
     init {
         PRODUCTS.forEach { p ->
@@ -53,16 +61,50 @@ class AdminStore {
     }
 
     fun toggleLang() { L.bn = !L.bn }
+
     // Cash on Delivery orders count as paid once they are delivered.
-    fun setStatus(id: String, st: Int) { val i = orders.indexOfFirst { it.id == id }; if (i >= 0) orders[i] = orders[i].copy(status = st, paid = orders[i].paid || (st == 4 && orders[i].pay == "COD")) }
-    fun verify(id: String) { val i = orders.indexOfFirst { it.id == id }; if (i >= 0) orders[i] = orders[i].copy(paid = true) }
-    fun saveProduct(p: AP) { val i = products.indexOfFirst { it.id == p.id }; if (i >= 0) products[i] = p else products.add(0, p) }
-    fun deleteProduct(p: AP) { products.remove(p); flashIds.remove(p.id) }
+    fun setStatus(id: String, st: Int) {
+        val i = orders.indexOfFirst { it.id == id }
+        if (i >= 0) {
+            val updatedPaid = orders[i].paid || (st == 4 && orders[i].pay == "COD")
+            orders[i] = orders[i].copy(status = st, paid = updatedPaid)
+            ordersRef.child(id).child("status").setValue(st)
+            ordersRef.child(id).child("paid").setValue(updatedPaid)
+        }
+    }
+
+    fun verify(id: String) {
+        val i = orders.indexOfFirst { it.id == id }
+        if (i >= 0) {
+            orders[i] = orders[i].copy(paid = true)
+            ordersRef.child(id).child("paid").setValue(true)
+        }
+    }
+
+    fun saveProduct(p: AP) {
+        val i = products.indexOfFirst { it.id == p.id }
+        if (i >= 0) products[i] = p else products.add(0, p)
+        productsRef.child(p.id.toString()).setValue(p.asP())
+    }
+
+    fun deleteProduct(p: AP) {
+        products.remove(p)
+        flashIds.remove(p.id)
+        productsRef.child(p.id.toString()).removeValue()
+    }
+
     // Renaming a category must also move its products, otherwise they become orphans.
     fun renameCat(old: String, en: String, bn: String) {
         val i = cats.indexOfFirst { it.first == old }; if (i >= 0) cats[i] = en to bn
-        products.indices.forEach { k -> if (products[k].cat == old) products[k] = products[k].copy(cat = en) }
+        products.indices.forEach { k ->
+            if (products[k].cat == old) {
+                val moved = products[k].copy(cat = en)
+                products[k] = moved
+                productsRef.child(moved.id.toString()).setValue(moved.asP())
+            }
+        }
     }
+
     fun nextId() = (products.maxOfOrNull { it.id } ?: 0) + 1
     fun custOrders(c: Cust) = orders.filter { it.phone == c.phone }
 }
