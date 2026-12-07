@@ -25,9 +25,7 @@ import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 
-// asia-southeast1 রিজিয়নের Realtime Database URL এখানে বসাবে
-// উদাহরণ: "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app"
-private const val APP_DB_URL = "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app"
+private const val APP_DB_URL = "https://n-clothes-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 class MainActivity : ComponentActivity() {
     private val store by lazy { Store(applicationContext) }
@@ -38,9 +36,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Phone's own dark/light setting (used when the theme is "System"). The activity restarts when it changes.
         Thm.sys = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val s = store   // create the store first so the saved theme is loaded before anything is drawn
+        val s = store
         startProductsSync()
         setContent {
             NTheme {
@@ -73,7 +70,6 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun onCancelled(error: DatabaseError) {
-                // অনুমতি বা নেটওয়ার্ক সমস্যা হলে আগের লোকাল/সিন্ক করা ডেটাই বহাল থাকবে
             }
         }
         productsListener = listener
@@ -96,7 +92,7 @@ class MainActivity : ComponentActivity() {
     fun finish(id: String) { st.clear(); st.add("home"); st.add("done:$id") }
     val cur = st.last()
     BackHandler(st.size > 1) { back() }
-    BackHandler(st.size == 1 && cur != "home") { tab("home") }   // back from another tab goes Home first
+    BackHandler(st.size == 1 && cur != "home") { tab("home") }
     val open: (Int) -> Unit = { go("d:$it") }
     val all: (String) -> Unit = { go("list:$it") }
     val tabs = listOf("home", "search", "wish", "cart", "me")
