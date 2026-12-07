@@ -4,9 +4,7 @@ import androidx.compose.runtime.*
 import com.google.firebase.database.FirebaseDatabase
 import com.nclothes.core.*
 
-// asia-southeast1 রিজিয়নের Realtime Database URL এখানে বসাবে
-// উদাহরণ: "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app"
-private const val ADMIN_DB_URL = "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app"
+private const val ADMIN_DB_URL = "https://n-clothes-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 data class AP(val id: Int, val en: String, val bn: String, val cat: String, val price: Int, val old: Int, val desc: String,
               val colors: List<String>, val sizes: List<String>, val stock: Map<String, Int>, val images: List<String>, val active: Boolean = true) {
@@ -62,7 +60,6 @@ class AdminStore {
 
     fun toggleLang() { L.bn = !L.bn }
 
-    // Cash on Delivery orders count as paid once they are delivered.
     fun setStatus(id: String, st: Int) {
         val i = orders.indexOfFirst { it.id == id }
         if (i >= 0) {
@@ -93,7 +90,6 @@ class AdminStore {
         productsRef.child(p.id.toString()).removeValue()
     }
 
-    // Renaming a category must also move its products, otherwise they become orphans.
     fun renameCat(old: String, en: String, bn: String) {
         val i = cats.indexOfFirst { it.first == old }; if (i >= 0) cats[i] = en to bn
         products.indices.forEach { k ->
